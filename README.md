@@ -10,6 +10,8 @@ original R workflow.
 
 ## Run
 
+Tested with Python 3.12. `requirements.txt` pins the exact versions used for the results below.
+
 ```bash
 pip install -r requirements.txt
 python src/train_compare.py   # clean -> tune -> compare -> figures + metrics
@@ -99,3 +101,24 @@ models/*.joblib                  fitted pipelines (preprocessing + model)
 - Threshold tuning by business cost (cost of an offer vs value of a saved customer)
 - Probability calibration (`CalibratedClassifierCV`) before ranking customers
 - A small Streamlit app that scores one customer and shows their SHAP waterfall
+
+## Citation
+
+This project extends the following paper:
+
+> Abdallah I A Rok and Santhosh Jayagopalan. *A Machine Learning-Based Framework for
+> Customer Churn Prediction.* Department of Computing, British Applied College,
+> Umm Al Quwain, UAE.
+
+```bibtex
+@article{rok_churn_framework,
+  title   = {A Machine Learning-Based Framework for Customer Churn Prediction},
+  author  = {Rok, Abdallah I A and Jayagopalan, Santhosh},
+  note    = {Department of Computing, British Applied College, Umm Al Quwain, UAE}
+}
+```
+
+## License
+
+Code is released under the [MIT License](LICENSE). The Telco dataset is IBM sample
+data from [IBM/telco-customer-churn-on-icp4d](https://github.com/IBM/telco-customer-churn-on-icp4d).
