@@ -21,6 +21,26 @@ original R workflow.
 - **Drivers (SHAP):** month-to-month contract, short tenure, fiber optic, no online security and
   high monthly charges. Gender and family status have almost no effect.
 
+## Interactive demo
+
+`app/streamlit_app.py` scores a single customer and explains the result:
+
+- **Risk score** from the tuned XGBoost model, plus the **observed churn rate of similar
+  customers** (training customers with a close out-of-fold score). The second number is the one
+  to read as a probability, because class weighting makes the raw score overstate churn.
+- **Contact / don't contact** decision, using the same profit rule as
+  [Business value](#business-value-who-should-get-a-retention-offer). Change the offer cost,
+  acceptance rate or horizon, and the threshold is re-optimised on training data.
+- **Why this score?** The customer's main risk factors in plain language, plus a SHAP waterfall.
+- Buttons to load the highest-risk, lowest-risk or a random test customer.
+
+The app retrains the model on start-up from the data and the tuned hyperparameters saved in
+`reports/extra_results.json`, so no model files need to be committed. Its predictions are
+identical to the model behind the reported results (max difference 0.0, test ROC-AUC 0.868,
+threshold 0.44).
+
+![demo](reports/figures/12_demo_app.png)
+
 ## Run
 
 Tested with Python 3.12. `requirements.txt` pins the exact versions used for the results below.
@@ -30,6 +50,7 @@ pip install -r requirements.txt
 python src/train_compare.py   # clean -> tune -> compare -> figures + metrics
 python src/explain_shap.py    # SHAP global + local explanations
 python src/business_value.py  # profit-maximising retention campaign + sensitivity
+streamlit run app/streamlit_app.py   # interactive demo (works without the steps above)
 ```
 
 ## Pipeline
@@ -170,13 +191,15 @@ reports/business_sensitivity.csv 25 cost/acceptance scenarios (threshold, profit
 reports/business_summary.json    assumptions, chosen thresholds, selected model
 reports/figures/01..09_*.png     EDA, comparison, ROC, confusion matrices, SHAP plots
 reports/figures/10..11_*.png     profit curve and sensitivity heatmap
+reports/figures/12_demo_app.png  screenshot of the Streamlit demo
+app/streamlit_app.py             interactive demo
 models/*.joblib                  fitted pipelines (preprocessing + model)
 ```
 
 ## Possible next steps
 - Uplift modelling, to target customers the offer can actually persuade
 - Probability calibration (`CalibratedClassifierCV`) before ranking customers
-- A small Streamlit app that scores one customer and shows their SHAP waterfall
+- Deploy the demo publicly (Streamlit Community Cloud)
 
 ## Citation
 

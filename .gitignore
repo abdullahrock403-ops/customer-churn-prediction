@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 models/*.joblib
 .ipynb_checkpoints/
+.claude/
