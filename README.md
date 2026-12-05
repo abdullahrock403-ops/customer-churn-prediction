@@ -1,5 +1,10 @@
 # Customer Churn Prediction: LR vs Random Forest vs XGBoost, explained with SHAP
 
+[![tests](https://github.com/abdullahrock403-ops/customer-churn-prediction/actions/workflows/tests.yml/badge.svg)](https://github.com/abdullahrock403-ops/customer-churn-prediction/actions/workflows/tests.yml)
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://customer-churn-prediction-frxpcegkdczzrsrboxgpxj.streamlit.app/)
+![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
+
 **[▶ Try the live demo](https://customer-churn-prediction-frxpcegkdczzrsrboxgpxj.streamlit.app/)**: score a customer, see why, and get a contact decision.
 
 A reproducible Python version of the research paper *"A Machine Learning-Based Framework
@@ -59,6 +64,25 @@ python src/explain_shap.py    # SHAP global + local explanations
 python src/business_value.py  # profit-maximising retention campaign + sensitivity
 streamlit run app/streamlit_app.py   # interactive demo (works without the steps above)
 ```
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+25 tests run on every push via GitHub Actions (Ubuntu, Python 3.12), in about 20 seconds:
+
+| File | What it guarantees |
+|---|---|
+| `tests/test_data_prep.py` | Known data fixes (11 blank `TotalCharges`, 22 duplicates), a reproducible stratified split, and imputation learned **from training data only** |
+| `tests/test_business_value.py` | Campaign profit maths checked against hand-computed examples, including the "no one is worth contacting" case |
+| `tests/test_models.py` | The shipped model reproduces the published metrics, threshold 0.44 and $57,932 profit; retraining still gives an equivalent model |
+| `tests/test_app.py` | The real Streamlit app, run headlessly: default customer, example loading, disabled inputs, threshold re-optimisation, readable explanations |
+
+Running these tests on Linux in CI also catches the kind of platform drift that affected the
+first deployment of the demo.
 
 ## Pipeline
 
