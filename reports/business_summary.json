@@ -1,0 +1,13 @@
+{
+  "assumptions": {
+    "offer_cost": 50.0,
+    "accept_rate": 0.3,
+    "horizon_months": 12
+  },
+  "chosen_thresholds": {
+    "Logistic Regression": 0.48,
+    "Random Forest": 0.41,
+    "XGBoost": 0.44
+  },
+  "selected_model": "XGBoost"
+}

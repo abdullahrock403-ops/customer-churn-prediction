@@ -8,6 +8,19 @@ original R workflow.
 **Dataset:** IBM Telco Customer Churn, 7,043 customers and 21 columns
 ([source](https://github.com/IBM/telco-customer-churn-on-icp4d)), saved in `data/telco_churn.csv`.
 
+## Key results
+
+- **Business value:** on 1,405 held-out customers, the model-targeted campaign earns an expected
+  **$57.9k profit**. Contacting everyone earns $29.8k, and contacting the same number of customers
+  at random earns $13.7k. That is about **2x** and **4x** better (under the stated assumptions;
+  see [Business value](#business-value-who-should-get-a-retention-offer)).
+- **Models:** Logistic Regression, Random Forest and XGBoost reach almost the same score
+  (ROC-AUC 0.865–0.869, with overlapping 95% CIs). The simple, interpretable model is enough here.
+- **Methodology:** oversampling *before* the train/test split inflates XGBoost from AUC 0.868 to
+  0.947. This explains the ~90% scores in the original paper.
+- **Drivers (SHAP):** month-to-month contract, short tenure, fiber optic, no online security and
+  high monthly charges. Gender and family status have almost no effect.
+
 ## Run
 
 Tested with Python 3.12. `requirements.txt` pins the exact versions used for the results below.
@@ -16,6 +29,7 @@ Tested with Python 3.12. `requirements.txt` pins the exact versions used for the
 pip install -r requirements.txt
 python src/train_compare.py   # clean -> tune -> compare -> figures + metrics
 python src/explain_shap.py    # SHAP global + local explanations
+python src/business_value.py  # profit-maximising retention campaign + sensitivity
 ```
 
 ## Pipeline
@@ -86,6 +100,64 @@ contract, fiber optic, electronic check and tenure of 1 month. See
 `reports/top10_high_risk.csv` for each customer's top-3 SHAP reasons and
 `reports/figures/09_shap_waterfall_top.png`.
 
+## Business value: who should get a retention offer?
+
+A churn score is only useful once it becomes a decision. `src/business_value.py` turns each
+customer's score into a "contact / don't contact" decision for a retention campaign, using a
+simple expected-profit model. Every assumption is a constant at the top of the script:
+
+| Assumption | Default |
+|---|---|
+| Cost per contacted customer (incentive + contact) | $50 |
+| Share of would-be churners who accept the offer and stay | 30% |
+| Value of a saved customer | `MonthlyCharges` × 12 months |
+
+The expected profit of contacting a customer is `0.30 × MonthlyCharges × 12 − 50` if they would
+have churned, and `−50` if they would have stayed anyway.
+
+**No-leakage protocol:** the threshold is chosen on 5-fold *out-of-fold* predictions on the
+training set only. It is then applied once to the untouched test set. The model is also selected
+on training-data profit (XGBoost, though all three are within 2%).
+
+### Test-set results (1,405 customers, 372 churners)
+
+| Strategy | Contacted | Churners reached | Campaign cost | Expected profit |
+|---|---|---|---|---|
+| **XGBoost, threshold 0.44 (chosen on train)** | 645 (46%) | 327 (88%) | $32,250 | **$57,932** |
+| XGBoost, default threshold 0.50 | 584 | 312 | $29,200 | $56,451 |
+| Contact everyone | 1,405 | 372 | $70,250 | $29,761 |
+| Contact 645 customers at random (mean of 1,000 draws) | 645 | ~171 | $32,250 | $13,737 |
+| Contact no one | 0 | 0 | $0 | $0 |
+
+Logistic Regression ($58,300 at its chosen threshold of 0.48) and Random Forest ($57,630 at 0.41)
+reach almost the same profit. The ranking quality of the model matters much more than which
+algorithm produces it.
+
+![profit curve](reports/figures/10_profit_curve.png)
+
+### Do the conclusions depend on the assumptions?
+
+The analysis is repeated for 25 combinations of offer cost ($25–$200) and acceptance rate
+(10–50%). Each time the threshold is re-chosen on training data and profit is measured on the
+test set (`reports/business_sensitivity.csv`):
+
+- The best threshold **moves a lot** with the economics, from 0.15 (cheap offer, high
+  acceptance) to above 0.9 (expensive offer, low acceptance). A fixed 0.5 cut-off is not a
+  safe default.
+- The tuned threshold beats the fixed 0.5 threshold in **all 25 scenarios**. With the default
+  assumptions the gain is small (+$1.5k), because class weighting already moves the cut-off near
+  the optimum. When offers are expensive the gain is large: at 10% acceptance and $200 per offer,
+  a 0.5 threshold **loses $88k**, while the tuned rule correctly contacts no one.
+- In 4 of 25 scenarios no customer is worth contacting. For example, at 10% acceptance a saved
+  churner is worth about 0.1 × 12 × $75 ≈ $90, which is less than a $100 offer.
+
+![sensitivity](reports/figures/11_profit_sensitivity.png)
+
+**Caveats:** these are *expected* profits under simple assumptions. In particular, the
+acceptance rate is assumed to be the same for every churner. A real campaign would estimate it
+with an A/B test, and could use uplift modelling to target customers whose decision the offer
+can actually change.
+
 ## Outputs
 
 ```
@@ -93,12 +165,16 @@ reports/metrics.csv              test + CV metrics per model
 reports/extra_results.json       best hyperparameters + leakage experiment
 reports/shap_importance.csv      grouped SHAP importance
 reports/top10_high_risk.csv      highest-risk customers with reasons
+reports/business_results.csv     campaign strategies compared on the test set
+reports/business_sensitivity.csv 25 cost/acceptance scenarios (threshold, profit, gain vs 0.5)
+reports/business_summary.json    assumptions, chosen thresholds, selected model
 reports/figures/01..09_*.png     EDA, comparison, ROC, confusion matrices, SHAP plots
+reports/figures/10..11_*.png     profit curve and sensitivity heatmap
 models/*.joblib                  fitted pipelines (preprocessing + model)
 ```
 
 ## Possible next steps
-- Threshold tuning by business cost (cost of an offer vs value of a saved customer)
+- Uplift modelling, to target customers the offer can actually persuade
 - Probability calibration (`CalibratedClassifierCV`) before ranking customers
 - A small Streamlit app that scores one customer and shows their SHAP waterfall
 
