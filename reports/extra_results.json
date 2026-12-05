@@ -1,0 +1,25 @@
+{
+  "leaky_xgboost": {
+    "Accuracy": 0.8809293320425944,
+    "Precision": 0.8401037165082109,
+    "Recall": 0.9409486931268151,
+    "F1": 0.8876712328767123,
+    "ROC-AUC": 0.9465836495362617,
+    "PR-AUC": 0.9367501436244674
+  },
+  "best_params": {
+    "Logistic Regression": {
+      "clf__C": 1
+    },
+    "Random Forest": {
+      "clf__max_depth": 10,
+      "clf__max_features": "sqrt",
+      "clf__min_samples_leaf": 10
+    },
+    "XGBoost": {
+      "clf__learning_rate": 0.03,
+      "clf__max_depth": 4,
+      "clf__n_estimators": 100
+    }
+  }
+}

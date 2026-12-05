@@ -1,0 +1,11 @@
+test_row,churn_prob,actual,Contract,InternetService,PaymentMethod,tenure,MonthlyCharges,top_3_reasons
+6467,0.923,1,Month-to-month,Fiber optic,Electronic check,1,101.45,"tenure (+0.13), Contract_Month-to-month (+0.10), MonthlyCharges (+0.05)"
+1971,0.92,1,Month-to-month,Fiber optic,Electronic check,1,93.55,"tenure (+0.13), Contract_Month-to-month (+0.10), TotalCharges (+0.04)"
+1597,0.917,1,Month-to-month,Fiber optic,Electronic check,1,88.8,"tenure (+0.13), Contract_Month-to-month (+0.11), TotalCharges (+0.04)"
+2739,0.917,1,Month-to-month,Fiber optic,Electronic check,1,86.05,"tenure (+0.13), Contract_Month-to-month (+0.11), TotalCharges (+0.04)"
+2459,0.916,1,Month-to-month,Fiber optic,Electronic check,1,77.15,"tenure (+0.14), Contract_Month-to-month (+0.11), TotalCharges (+0.04)"
+7010,0.911,1,Month-to-month,Fiber optic,Electronic check,1,75.75,"tenure (+0.14), Contract_Month-to-month (+0.10), TotalCharges (+0.04)"
+4316,0.908,1,Month-to-month,Fiber optic,Electronic check,1,89.1,"tenure (+0.14), Contract_Month-to-month (+0.11), TotalCharges (+0.05)"
+2649,0.908,1,Month-to-month,Fiber optic,Electronic check,1,90.75,"tenure (+0.14), Contract_Month-to-month (+0.11), TotalCharges (+0.05)"
+3447,0.908,1,Month-to-month,Fiber optic,Electronic check,1,90.55,"tenure (+0.14), Contract_Month-to-month (+0.11), TotalCharges (+0.05)"
+2855,0.907,1,Month-to-month,Fiber optic,Electronic check,1,81.95,"tenure (+0.15), Contract_Month-to-month (+0.11), TotalCharges (+0.05)"
