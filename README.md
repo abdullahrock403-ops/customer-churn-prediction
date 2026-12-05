@@ -1,5 +1,7 @@
 # Customer Churn Prediction: LR vs Random Forest vs XGBoost, explained with SHAP
 
+**[▶ Try the live demo](https://customer-churn-prediction-frxpcegkdczzrsrboxgpxj.streamlit.app/)**: score a customer, see why, and get a contact decision.
+
 A reproducible Python version of the research paper *"A Machine Learning-Based Framework
 for Customer Churn Prediction"* (Rok & Jayagopalan). It covers data cleaning, tuned model
 comparison and SHAP explainability, and it fixes an evaluation issue in the paper's
@@ -23,6 +25,10 @@ original R workflow.
 
 ## Interactive demo
 
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://customer-churn-prediction-frxpcegkdczzrsrboxgpxj.streamlit.app/)
+
+**Live app:** https://customer-churn-prediction-frxpcegkdczzrsrboxgpxj.streamlit.app/
+
 `app/streamlit_app.py` scores a single customer and explains the result:
 
 - **Risk score** from the tuned XGBoost model, plus the **observed churn rate of similar
@@ -34,10 +40,11 @@ original R workflow.
 - **Why this score?** The customer's main risk factors in plain language, plus a SHAP waterfall.
 - Buttons to load the highest-risk, lowest-risk or a random test customer.
 
-The app retrains the model on start-up from the data and the tuned hyperparameters saved in
-`reports/extra_results.json`, so no model files need to be committed. Its predictions are
-identical to the model behind the reported results (max difference 0.0, test ROC-AUC 0.868,
-threshold 0.44).
+The app loads the exact model behind the reported results from `app/artifacts/` (built by
+`app/build_artifacts.py`, about 230 KB). It does not retrain, because retraining XGBoost on another
+platform can give slightly different trees: the first Linux deployment showed 84% instead of 83%
+for the same customer. On start-up the app re-predicts the test set and compares it with the saved
+predictions. The **Reproducibility** panel shows the result (test ROC-AUC 0.868, threshold 0.44).
 
 ![demo](reports/figures/12_demo_app.png)
 
@@ -193,13 +200,13 @@ reports/figures/01..09_*.png     EDA, comparison, ROC, confusion matrices, SHAP 
 reports/figures/10..11_*.png     profit curve and sensitivity heatmap
 reports/figures/12_demo_app.png  screenshot of the Streamlit demo
 app/streamlit_app.py             interactive demo
+app/artifacts/                   frozen model, OOF scores and reference predictions for the demo
 models/*.joblib                  fitted pipelines (preprocessing + model)
 ```
 
 ## Possible next steps
 - Uplift modelling, to target customers the offer can actually persuade
 - Probability calibration (`CalibratedClassifierCV`) before ranking customers
-- Deploy the demo publicly (Streamlit Community Cloud)
 
 ## Citation
 

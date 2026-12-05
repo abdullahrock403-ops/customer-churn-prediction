@@ -14,7 +14,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+import platform  # noqa: E402
+
+import joblib  # noqa: E402
 import numpy as np  # noqa: E402
+import sklearn  # noqa: E402
+import xgboost  # noqa: E402
 import pandas as pd  # noqa: E402
 import shap  # noqa: E402
 import streamlit as st  # noqa: E402
@@ -57,14 +62,29 @@ LABELS = {
 
 
 # ---- Model (trained once per server, cached) ------------------------------
-@st.cache_resource(show_spinner="Training the tuned XGBoost model (one time only)...")
+ARTIFACTS = ROOT / "app" / "artifacts"
+
+
+@st.cache_resource(show_spinner="Loading the model (one time only)...")
 def load_model():
     X_train, X_test, y_train, y_test = load_and_split(verbose=False)
-    params = json.load(open(ROOT / "reports" / "extra_results.json"))["best_params"]["XGBoost"]
-    pipe = model_specs(y_train)["XGBoost"][0].set_params(**params)
-    pipe.fit(X_train, y_train)
-    oof = oof_probabilities(pipe, X_train, y_train)
-    test_auc = roc_auc_score(y_test, pipe.predict_proba(X_test)[:, 1])
+    if (ARTIFACTS / "xgboost.joblib").exists():
+        # Exact model + OOF scores behind the reported results (see app/build_artifacts.py)
+        pipe = joblib.load(ARTIFACTS / "xgboost.joblib")
+        oof = np.load(ARTIFACTS / "oof_xgboost.npy")
+        source = "published artifact"
+    else:
+        # Fallback: retrain with the tuned hyperparameters (may differ slightly by platform)
+        params = json.load(open(ROOT / "reports" / "extra_results.json"))["best_params"]["XGBoost"]
+        pipe = model_specs(y_train)["XGBoost"][0].set_params(**params)
+        pipe.fit(X_train, y_train)
+        oof = oof_probabilities(pipe, X_train, y_train)
+        source = "retrained at start-up"
+    test_proba = pipe.predict_proba(X_test)[:, 1]
+    test_auc = roc_auc_score(y_test, test_proba)
+    ref_path = ARTIFACTS / "test_proba.npy"
+    max_diff = (float(np.abs(test_proba - np.load(ref_path)).max())
+                if ref_path.exists() else None)
 
     prep, clf = pipe.named_steps["prep"], pipe.named_steps["clf"]
     names = list(prep.get_feature_names_out())
@@ -73,7 +93,8 @@ def load_model():
     explainer = shap.TreeExplainer(clf, data=background, model_output="probability")
     return {"pipe": pipe, "oof": oof, "y_train": y_train.values,
             "m_train": X_train["MonthlyCharges"].values, "test_auc": test_auc,
-            "explainer": explainer, "names": names, "X_test": X_test}
+            "explainer": explainer, "names": names, "X_test": X_test,
+            "source": source, "max_diff": max_diff}
 
 
 @st.cache_data(show_spinner=False)
@@ -210,11 +231,11 @@ contact = score >= t
 
 k1, k2, k3 = st.columns(3)
 k1.metric("Risk score", f"{score:.0%}")
-k2.metric("Churn rate of similar customers", f"{rate:.0%}",
+k2.metric("Similar customers churned", f"{rate:.0%}",
           help=f"Observed churn among {n_similar} training customers whose out-of-fold "
                "score is close to this one. Use this as the probability estimate: the model "
                "is trained with class weights, so the raw score overstates churn.")
-k3.metric("Decision", "Contact ✅" if contact else "Don't contact",
+k3.metric("Send offer?", "Yes ✅" if contact else "No",
           help=f"Contact if risk score ≥ {t:.2f}. This threshold maximises expected campaign "
                "profit on training data under the assumptions above.")
 st.caption(f"Profit-maximising threshold for these assumptions: **{t:.2f}** · "
@@ -249,5 +270,17 @@ with right:
     plt.close("all")
 
 st.divider()
+with st.expander("Reproducibility"):
+    match = m["max_diff"]
+    status = ("✅ identical to the published results" if match is not None and match < 1e-6
+              else "⚠️ differs from the published results" if match is not None
+              else "no reference predictions found")
+    st.markdown(
+        f"- Model: **{m['source']}**, test predictions {status}"
+        + (f" (max difference {match:.1e})" if match is not None else "") + "\n"
+        f"- Test ROC-AUC: {m['test_auc']:.4f}\n"
+        f"- Python {platform.python_version()} on {platform.system()} · "
+        f"xgboost {xgboost.__version__} · scikit-learn {sklearn.__version__} · "
+        f"shap {shap.__version__}")
 st.caption("Demo for a portfolio project. The risk score supports decisions; it does not make "
            "them. The campaign economics are illustrative assumptions.")

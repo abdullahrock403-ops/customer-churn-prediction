@@ -1,0 +1,11 @@
+{
+  "test_roc_auc": 0.867589,
+  "default_threshold": 0.44,
+  "oof_profit_at_default": 218378.3,
+  "built_with": {
+    "python": "3.12.10",
+    "os": "Windows",
+    "xgboost": "3.4.1",
+    "scikit-learn": "1.9.1"
+  }
+}
