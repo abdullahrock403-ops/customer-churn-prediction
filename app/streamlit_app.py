@@ -97,9 +97,9 @@ def load_model():
             "source": source, "max_diff": max_diff}
 
 
-@st.cache_data(show_spinner=False)
-def threshold_for(cost: float, accept: float, horizon: int) -> float:
-    m = load_model()
+def threshold_for(m: dict, cost: float, accept: float, horizon: int) -> float:
+    # Not cached on purpose: it takes milliseconds, and a cache keyed only on these
+    # arguments would survive a model change on hot-reload and serve a stale threshold.
     t, _ = best_threshold(m["oof"], m["y_train"], m["m_train"],
                           cost=cost, accept=accept, horizon=horizon)
     return t
@@ -226,12 +226,12 @@ with st.expander("Campaign assumptions (used for the contact decision)", expande
     accept = c2.slider("Acceptance rate of would-be churners", 0.05, 0.90,
                        float(ACCEPT_RATE), 0.05)
     horizon = c3.slider("Months of revenue kept", 1, 36, int(HORIZON_MONTHS))
-t = threshold_for(cost, accept, horizon)
+t = threshold_for(m, cost, accept, horizon)
 contact = score >= t
 
 k1, k2, k3 = st.columns(3)
 k1.metric("Risk score", f"{score:.0%}")
-k2.metric("Similar customers churned", f"{rate:.0%}",
+k2.metric("Similar churned", f"{rate:.0%}",
           help=f"Observed churn among {n_similar} training customers whose out-of-fold "
                "score is close to this one. Use this as the probability estimate: the model "
                "is trained with class weights, so the raw score overstates churn.")
